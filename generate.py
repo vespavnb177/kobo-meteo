@@ -129,7 +129,9 @@ def disegna(j):
     stat = [("PERCEPITA", segno(cur["apparent_temperature"])),
             ("UMIDITÀ", "%d%%" % round(cur["relative_humidity_2m"])),
             ("VENTO", "%d km/h" % round(cur["wind_speed_10m"])),
-            ("PIOGGIA", "%.1f mm" % cur.get("precipitation", 0))]
+            ("PIOGGIA", "%.1f mm" % cur.get("precipitation", 0)),
+            ("ALBA", hm(day["sunrise"][0])),
+            ("TRAMONTO", hm(day["sunset"][0]))]
     bw, bh, gx, gy = 148, 74, 14, 12
     for i, (lab, val) in enumerate(stat):
         x0 = 20 + (i % 2) * (bw + gx)
@@ -138,7 +140,6 @@ def disegna(j):
         T(x0 + bw/2, y0 + 17, lab, F(14), "mm")
         T(x0 + bw/2, y0 + 49, val, F(28 if len(val) < 6 else 23, True), "mm")
 
-    T(175, 596, "Alba %s  ·  Tramonto %s" % (hm(day["sunrise"][0]), hm(day["sunset"][0])), F(20), "mm")
 
     # ---- separatore ----
     d.line((345*S, 66*S, 345*S, 680*S), fill=170, width=2*S)
@@ -152,10 +153,10 @@ def disegna(j):
         y0 = 92 + i * 118
         if i:
             d.line((362*S, (y0 - 4)*S, 600*S, (y0 - 4)*S), fill=200, width=2*S)
-        T(362, y0 + 54, GIORNI[data.weekday()], F(25, True), "lm")
-        icon(ic2, 474*S, (y0 + 54)*S, 78*S)
+        T(362, y0 + 54, GIORNI[data.weekday()], F(22, True), "lm")
+        icon(ic2, 456*S, (y0 + 54)*S, 66*S)
         T(600, y0 + 38, "%d° / %d°" % (round(day["temperature_2m_max"][k]), round(day["temperature_2m_min"][k])),
-          F(22, True, True), "rm")
+          F(20, True, True), "rm")
         T(600, y0 + 74, "☂ %s%%" % day["precipitation_probability_max"][k], F(18), "rm")
 
     T(310, 704, "Aggiornato %s" % now.strftime("%H:%M"), F(14), "mm", fill=110)

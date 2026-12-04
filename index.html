@@ -6,14 +6,33 @@
 <title>Meteo</title>
 <style>
   html, body { margin: 0; padding: 0; background: #fff; }
+  #w { position: relative; width: 100%; }
   img { display: block; width: 100%; height: auto; }
+  #b { position: absolute; right: 3%; bottom: 0.6%; font: bold 15px sans-serif; color: #000; background: #fff; padding: 0 4px; }
 </style>
 </head>
 <body>
-<img id="m" alt="meteo">
+<div id="w">
+  <img id="m" alt="meteo">
+  <div id="b"></div>
+</div>
 <script>
   // evita la copia in cache dell'immagine
   document.getElementById("m").src = "meteo.png?t=" + Date.now();
+  // batteria (se il browser la fornisce, altrimenti non compare nulla)
+  try {
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function (b) {
+        function u() {
+          document.getElementById("b").textContent =
+            "Batteria " + Math.round(b.level * 100) + "%" + (b.charging ? " (in carica)" : "");
+        }
+        u();
+        b.addEventListener("levelchange", u);
+        b.addEventListener("chargingchange", u);
+      });
+    }
+  } catch (e) {}
   // ricarica al prossimo quarto d'ora (:00 :15 :30 :45) + 20 secondi di margine
   var n = new Date();
   var resto = (15 - (n.getMinutes() % 15)) * 60 - n.getSeconds() + 20;
