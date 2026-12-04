@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meteo</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  img { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<img id="m" alt="meteo">
+<script>
+  // evita la copia in cache dell'immagine
+  document.getElementById("m").src = "meteo.png?t=" + Date.now();
+  // ricarica al prossimo quarto d'ora (:00 :15 :30 :45) + 20 secondi di margine
+  var n = new Date();
+  var resto = (15 - (n.getMinutes() % 15)) * 60 - n.getSeconds() + 20;
+  setTimeout(function () { location.reload(true); }, resto * 1000);
+</script>
+</body>
+</html>
