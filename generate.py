@@ -9,7 +9,7 @@ CITTA = "SACILE"
 LAT, LON = 45.95, 12.50
 TZ = "Europe/Rome"
 URL = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
-       "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation"
+       "&current=is_day,temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation"
        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
        "&timezone=%s&forecast_days=6" % (LAT, LON, TZ))
 
@@ -98,7 +98,50 @@ def partly(cx, cy, w):
     sun(cx - w*0.16, cy - w*0.16, w*0.19, rays=True, lw=max(5, int(w*0.035)))
     cloud(cx + w*0.08, cy + w*0.10, w*0.82)
 
+def fase_luna(now):
+    """ritorna (eta_giorni, nome_fase)"""
+    P = 29.530588853
+    rif = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
+    eta = ((now - rif).total_seconds() / 86400.0) % P
+    nomi = [(1.85, "Luna nuova"), (5.54, "Luna crescente"), (9.23, "Primo quarto"),
+            (12.92, "Gibbosa crescente"), (16.61, "Luna piena"), (20.30, "Gibbosa calante"),
+            (23.99, "Ultimo quarto"), (27.68, "Luna calante"), (99, "Luna nuova")]
+    for lim, nome in nomi:
+        if eta < lim:
+            return eta, nome
+
+def moon(cx, cy, r, eta, lw=6):
+    P = 29.530588853
+    k = math.cos(2 * math.pi * eta / P)
+    crescente = eta < P / 2
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    sx, dx = [], []
+    N = 60
+    for i in range(N + 1):
+        y = -r + 2 * r * i / N
+        sq = math.sqrt(max(0.0, 1 - (y / r) ** 2))
+        bordo = r * sq
+        term = r * k * sq
+        if crescente:   # parte buia a sinistra (emisfero nord)
+            sx.append((cx - bordo, cy + y)); dx.append((cx + term, cy + y))
+        else:           # parte buia a destra
+            sx.append((cx - term, cy + y)); dx.append((cx + bordo, cy + y))
+    d.polygon(sx + dx[::-1], fill=110)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=0, width=lw)
+
+NOTTE = {"on": False, "eta": 0.0}
+
 def icon(kind, cx, cy, w):
+    if NOTTE["on"] and kind in ("sole", "parz"):
+        if kind == "sole":
+            moon(cx, cy, w * 0.36, NOTTE["eta"], lw=max(5, int(w * 0.035)))
+        else:
+            moon(cx - w * 0.16, cy - w * 0.16, w * 0.21, NOTTE["eta"], lw=max(5, int(w * 0.035)))
+            cloud(cx + w * 0.08, cy + w * 0.10, w * 0.82)
+        return
+    _icon(kind, cx, cy, w)
+
+def _icon(kind, cx, cy, w):
     {"sole": lambda: sun(cx, cy, w*0.27, lw=max(5, int(w*0.04))),
      "parz": lambda: partly(cx, cy, w),
      "nuvo": lambda: cloud(cx, cy, w*0.95),
@@ -115,14 +158,20 @@ def disegna(j):
     cur, day = j["current"], j["daily"]
     ic, testo = codice(cur["weather_code"])
     temp = segno(cur["temperature_2m"])
+    eta, nome_fase = fase_luna(now)
+    NOTTE["eta"] = eta
+    NOTTE["on"] = (cur.get("is_day", 1) == 0)
+    if NOTTE["on"] and testo == "Sereno":
+        testo = "Notte serena"
 
     # intestazione
     T(20, 8, CITTA, F(30, True))
     T(600, 14, "%s %d %s" % (GIORNI[now.weekday()].lower(), now.day, MESI[now.month - 1]), F(22), "ra")
+    T(318, 18, nome_fase, F(17), "ma")
     d.line((20*S, 52*S, 600*S, 52*S), fill=0, width=4*S)
 
     # ---- colonna sinistra: adesso ----
-    icon(ic, 178*S, 140*S, 170*S)
+    icon(ic, 178*S, 154*S, 158*S)
     T(178, 296, temp, F(92 if len(temp) <= 3 else 80, True), "mm")
     T(178, 362, testo, F(28 if len(testo) <= 12 else 22, True), "mm")
 
@@ -154,7 +203,9 @@ def disegna(j):
         if i:
             d.line((362*S, (y0 - 4)*S, 600*S, (y0 - 4)*S), fill=200, width=2*S)
         T(362, y0 + 54, GIORNI[data.weekday()], F(22, True), "lm")
+        _sv = NOTTE["on"]; NOTTE["on"] = False
         icon(ic2, 456*S, (y0 + 54)*S, 66*S)
+        NOTTE["on"] = _sv
         T(600, y0 + 38, "%d° / %d°" % (round(day["temperature_2m_max"][k]), round(day["temperature_2m_min"][k])),
           F(20, True, True), "rm")
         T(600, y0 + 74, "☂ %s%%" % day["precipitation_probability_max"][k], F(18), "rm")
