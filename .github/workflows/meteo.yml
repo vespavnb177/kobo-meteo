@@ -1,0 +1,24 @@
+name: Meteo
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get install -y fonts-dejavu-core
+      - run: pip install pillow
+      - run: python generate.py
+      - run: |
+          git config user.name "meteo-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add meteo.png
+          git commit -m "aggiorna meteo" || exit 0
+          git push
