@@ -35,7 +35,8 @@ def segno(v):
 
 # ---------- disegno ----------
 S = 2
-img = Image.new("L", (600 * S, 800 * S), 255)
+CW, CH = 620, 600
+img = Image.new("L", (CW * S, CH * S), 255)
 d = ImageDraw.Draw(img)
 FD = "/usr/share/fonts/truetype/dejavu/"
 
@@ -115,45 +116,49 @@ def disegna(j):
     ic, testo = codice(cur["weather_code"])
     temp = segno(cur["temperature_2m"])
 
-    T(25, 14, CITTA, F(34, True))
-    T(575, 20, "%s %d %s" % (GIORNI[now.weekday()].lower(), now.day, MESI[now.month - 1]), F(24), "ra")
-    d.line((25*S, 62*S, 575*S, 62*S), fill=0, width=4*S)
+    # intestazione
+    T(20, 8, CITTA, F(30, True))
+    T(600, 14, "%s %d %s" % (GIORNI[now.weekday()].lower(), now.day, MESI[now.month - 1]), F(22), "ra")
+    d.line((20*S, 52*S, 600*S, 52*S), fill=0, width=4*S)
 
-    icon(ic, 150*S, 190*S, 200*S)
-    T(285, 95, temp, F(120 if len(temp) <= 3 else 98, True))
-    T(290, 245, testo, F(36 if len(testo) <= 12 else 28, True))
+    # ---- colonna sinistra: adesso ----
+    icon(ic, 178*S, 135*S, 170*S)
+    T(178, 250, temp, F(92 if len(temp) <= 3 else 80, True), "mm")
+    T(178, 318, testo, F(28 if len(testo) <= 12 else 22, True), "mm")
 
     stat = [("PERCEPITA", segno(cur["apparent_temperature"])),
             ("UMIDITÀ", "%d%%" % round(cur["relative_humidity_2m"])),
             ("VENTO", "%d km/h" % round(cur["wind_speed_10m"])),
             ("PIOGGIA", "%.1f mm" % cur.get("precipitation", 0))]
-    bx, bw, gap = 25, 131, 8
+    bw, bh, gx, gy = 148, 62, 14, 10
     for i, (lab, val) in enumerate(stat):
-        x0 = bx + i * (bw + gap)
-        d.rounded_rectangle((x0*S, 330*S, (x0 + bw)*S, 440*S), radius=14*S, outline=0, width=3*S)
-        T(x0 + bw/2, 352, lab, F(15), "mm")
-        T(x0 + bw/2, 402, val, F(30 if len(val) < 6 else 25, True), "mm")
+        x0 = 20 + (i % 2) * (bw + gx)
+        y0 = 350 + (i // 2) * (bh + gy)
+        d.rounded_rectangle((x0*S, y0*S, (x0 + bw)*S, (y0 + bh)*S), radius=12*S, outline=0, width=3*S)
+        T(x0 + bw/2, y0 + 15, lab, F(13), "mm")
+        T(x0 + bw/2, y0 + 41, val, F(25 if len(val) < 6 else 21, True), "mm")
 
-    T(300, 478, "Alba %s   ·   Tramonto %s" % (hm(day["sunrise"][0]), hm(day["sunset"][0])), F(23), "mm")
-    d.line((25*S, 510*S, 575*S, 510*S), fill=0, width=2*S)
-    T(25, 520, "PROSSIMI GIORNI", F(17, True))
+    T(175, 508, "Alba %s  ·  Tramonto %s" % (hm(day["sunrise"][0]), hm(day["sunset"][0])), F(19), "mm")
 
-    cw = 110
+    # ---- separatore ----
+    d.line((345*S, 66*S, 345*S, 560*S), fill=170, width=2*S)
+
+    # ---- colonna destra: prossimi giorni ----
+    T(362, 64, "PROSSIMI GIORNI", F(15, True))
     for i in range(5):
         k = i + 1
         data = datetime.fromisoformat(day["time"][k])
         ic2, _ = codice(day["weather_code"][k])
-        x0 = 25 + i * cw
-        cx = x0 + cw / 2
+        y0 = 92 + i * 92
         if i:
-            d.line((x0*S, 560*S, x0*S, 750*S), fill=170, width=2*S)
-        T(cx, 585, GIORNI[data.weekday()], F(25, True), "mm")
-        icon(ic2, cx*S, 650*S, 78*S)
-        T(cx, 712, "%d° / %d°" % (round(day["temperature_2m_max"][k]), round(day["temperature_2m_min"][k])),
-          F(21, True, True), "mm")
-        T(cx, 738, "☂ %s%%" % day["precipitation_probability_max"][k], F(19), "mm")
+            d.line((362*S, (y0 - 4)*S, 600*S, (y0 - 4)*S), fill=200, width=2*S)
+        T(362, y0 + 44, GIORNI[data.weekday()], F(23, True), "lm")
+        icon(ic2, 462*S, (y0 + 44)*S, 66*S)
+        T(600, y0 + 30, "%d° / %d°" % (round(day["temperature_2m_max"][k]), round(day["temperature_2m_min"][k])),
+          F(20, True, True), "rm")
+        T(600, y0 + 60, "☂ %s%%" % day["precipitation_probability_max"][k], F(17), "rm")
 
-    T(300, 782, "Aggiornato %s" % now.strftime("%H:%M"), F(15), "mm", fill=110)
+    T(310, 585, "Aggiornato %s" % now.strftime("%H:%M"), F(14), "mm", fill=110)
 
 def main():
     if len(sys.argv) > 1:                       # prova con un file JSON locale
@@ -162,7 +167,7 @@ def main():
         req = urllib.request.Request(URL, headers={"User-Agent": "kobo-meteo"})
         j = json.load(urllib.request.urlopen(req, timeout=30))
     disegna(j)
-    out = img.resize((600, 800), Image.LANCZOS)
+    out = img.resize((CW, CH), Image.LANCZOS)
     out.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "meteo.png"))
     print("meteo.png creato")
 
